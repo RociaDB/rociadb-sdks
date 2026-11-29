@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # A published contract is immutable: SDKs check their copy against it byte for
+  # byte, so editing one would break every SDK that adopted it. A new server
+  # release gets a new proto/vX.Y.Z/ directory instead.
+  proto-immutable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Refuse changes to an already-published contract
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "no base commit to compare against; nothing to check"
+            exit 0
+          fi
+          changed="$(git diff --name-status --no-renames "$base" HEAD -- proto/ | grep -v '^A' || true)"
+          if [ -n "$changed" ]; then
+            echo "a published contract was modified or removed:"
+            echo "$changed"
+            exit 1
+          fi
+
+  proto-layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every contract is proto/vX.Y.Z/rocia.proto and is listed in the README
+        run: |
+          status=0
+          for file in proto/*/*; do
+            case "$file" in
+              proto/v[0-9]*.[0-9]*.[0-9]*/rocia.proto) ;;
+              *) echo "unexpected file: $file"; status=1 ;;
+            esac
+            version="$(basename "$(dirname "$file")")"
+            grep -qF "proto/${version}/rocia.proto" README.md \
+              || { echo "README.md does not list $file"; status=1; }
+          done
+          exit $status
