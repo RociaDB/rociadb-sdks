@@ -19,10 +19,23 @@ repository and only here.
 | Rust | [`rociadb-core-sdk-rust`](https://github.com/RociaDB/rociadb-core-sdk-rust) | [`rociadb-sdk`](https://crates.io/crates/rociadb-sdk) on crates.io | 2.0.0 | rocia-db 1.0.0 | tagged `v2.0.0` |
 | TypeScript (Node.js) | [`rociadb-core-sdk-ts`](https://github.com/RociaDB/rociadb-core-sdk-ts) | [`@rocia/rociadb-sdk`](https://www.npmjs.com/package/@rocia/rociadb-sdk) on npm | 2.0.0 | rocia-db 1.0.0 | pending release |
 
-Each package is versioned on its own. The same major version means the same
-API surface (the 2.x SDKs expose the same methods, arguments and error causes),
-but the version numbers do not move in lockstep, and a gap in minor or patch
-version is not a capability gap.
+**All SDKs follow one version scheme** — read [`VERSIONING.md`](VERSIONING.md)
+before releasing any of them:
+
+- `MAJOR` and `MAJOR.MINOR` are the same in every SDK: `3.2` means exactly the
+  same features in Rust, TypeScript and every other language. A feature is never
+  released in only one SDK.
+- `PATCH` is each SDK's own (`3.2.6` in Rust, `3.2.1` in TypeScript), and only
+  ever carries fixes: no addition, no change in behaviour, no regression.
+
+## API versions
+
+Each `MAJOR.MINOR` is a feature set defined here. An SDK publishes `X.Y.0` only
+once it implements all of it, and nothing more.
+
+| Version | Server contract | Feature set |
+| --- | --- | --- |
+| 2.0 | rocia-db 1.0.0 | The 23 RPCs and every helper, setting and error cause in [Capabilities](#capabilities), with the behaviour in [Behaviour every SDK shares](#behaviour-every-sdk-shares). |
 
 ## Server contracts
 
@@ -161,9 +174,10 @@ Deliberate differences, each the idiom of its language:
 | Download stream | `Streaming<DownloadResponse>` | `AsyncIterableIterator<Uint8Array>` |
 | Verified download target | `&mut impl AsyncWrite` | Node.js `Writable` or WHATWG `WritableStream` |
 | TLS settings | `ClientTlsConfig` | `grpc.ChannelCredentials` |
-| `max_decoding_message_size` with your own channel | applies | does not apply (grpc-js reads it from the channel) |
+| `max_decoding_message_size` with your own channel | applies | refused with a `config` error: grpc-js only reads the limit from the channel, so set `grpc.max_receive_message_length` on it |
 | Secrets in memory | `SecretString`, zeroized on drop | plain strings |
-| Generated protobuf types | private; four re-exported | `@rocia/rociadb-sdk/proto` subpath, outside semver |
+| Generated protobuf types | not exposed (the four that appear in signatures are re-exported) | not exposed — generate raw types from [`proto/`](proto/) here |
+| Default values as constants | private | exported (`DEFAULT_PAGE_SIZE`, `UPLOAD_CHUNK_BYTES`, `DEFAULT_MAX_FILE_BYTES`, `DEFAULT_CONNECT_TIMEOUT_MS`, `DEFAULT_TOKEN_REQUEST_TIMEOUT_MS`) — the same values, read-only, no capability |
 
 ## Adopting a contract in an SDK
 

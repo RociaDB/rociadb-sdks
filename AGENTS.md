@@ -7,6 +7,8 @@ public home of the server's gRPC contract.
   tables, the shared behaviour and the deliberate language differences. It is
   the **only** place that compares SDKs: the SDK repositories must not mention
   each other.
+- `VERSIONING.md` — the version policy every SDK follows: `MAJOR.MINOR` means
+  the same feature set in every SDK, `PATCH` is per SDK and fixes only.
 - `proto/vX.Y.Z/rocia.proto` — a byte-for-byte copy of the server's
   `proto/rocia/v1/rocia.proto` at release tag `vX.Y.Z`. The server repository is
   private; this is where SDKs and their CI read the contract from.
@@ -22,6 +24,9 @@ public home of the server's gRPC contract.
 - When an SDK releases, adopts a new contract or gains a capability, update its
   row and the capability tables in the same pull request, and check every
   method name against that SDK's code before committing.
+- A new feature is defined here as a new row of the README's *API versions*
+  table (with the capability tables updated) before any SDK releases it; see
+  `VERSIONING.md`. Never record an SDK at an `X.Y` it does not fully implement.
 - Write in English.
 
 Use concise, imperative commit subjects (for example, `Publish the rocia-db
