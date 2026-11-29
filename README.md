@@ -14,10 +14,10 @@ repository and only here.
 
 ## The SDKs
 
-| Language | Repository | Package | Version | Server contract | Status |
-| --- | --- | --- | --- | --- | --- |
-| Rust | [`rociadb-core-sdk-rust`](https://github.com/RociaDB/rociadb-core-sdk-rust) | [`rociadb-sdk`](https://crates.io/crates/rociadb-sdk) on crates.io | 2.0.0 | rocia-db 1.0.0 | tagged `v2.0.0` |
-| TypeScript (Node.js) | [`rociadb-core-sdk-ts`](https://github.com/RociaDB/rociadb-core-sdk-ts) | [`@rocia/rociadb-sdk`](https://www.npmjs.com/package/@rocia/rociadb-sdk) on npm | 2.0.0 | rocia-db 1.0.0 | pending release |
+| Language | Repository | Package | Version | Server contract | Runtime | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rust | [`rociadb-core-sdk-rust`](https://github.com/RociaDB/rociadb-core-sdk-rust) | [`rociadb-sdk`](https://crates.io/crates/rociadb-sdk) on crates.io | 2.0.0 | rocia-db 1.0.0 | Rust 1.85 or newer | tagged `v2.0.0`; `main` holds an unreleased 2.0.1 (CI and docs only) |
+| TypeScript (Node.js) | [`rociadb-core-sdk-ts`](https://github.com/RociaDB/rociadb-core-sdk-ts) | [`@rocia/rociadb-sdk`](https://www.npmjs.com/package/@rocia/rociadb-sdk) on npm | 2.0.0 | rocia-db 1.0.0 | Node.js 22 or newer (tested on 22, 24, 26) | merged on `main`; tag `v2.0.0` and npm release pending |
 
 **All SDKs follow one version scheme** — read [`VERSIONING.md`](VERSIONING.md)
 before releasing any of them:
