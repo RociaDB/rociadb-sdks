@@ -1,6 +1,6 @@
 # Versioning policy
 
-Every RociaDB SDK — Rust, TypeScript, Python and any added later — follows one
+Every RociaDB SDK — Rust, TypeScript, Python, Go and any added later — follows one
 version scheme, `MAJOR.MINOR.PATCH`, with one rule per number. The rule is not
 optional and it is the same in every SDK.
 
