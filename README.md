@@ -20,6 +20,7 @@ repository and only here.
 | TypeScript (Node.js) | [`rociadb-core-sdk-ts`](https://github.com/RociaDB/rociadb-core-sdk-ts) | [`@rocia/rociadb-sdk`](https://www.npmjs.com/package/@rocia/rociadb-sdk) on npm | 2.0.0 | rocia-db 1.0.0 | Node.js 22 or newer (tested on 22, 24, 26) | released: [npm 2.0.0](https://www.npmjs.com/package/@rocia/rociadb-sdk/v/2.0.0), [GitHub release `v2.0.0`](https://github.com/RociaDB/rociadb-core-sdk-ts/releases/tag/v2.0.0) |
 | Python | [`rociadb-core-sdk-python`](https://github.com/RociaDB/rociadb-core-sdk-python) | [`rociadb-sdk`](https://pypi.org/project/rociadb-sdk/) on PyPI | 2.0.0 | rocia-db 1.0.0 | Python 3.11 to 3.15 | released: [PyPI 2.0.0](https://pypi.org/project/rociadb-sdk/2.0.0/), [GitHub release `v2.0.0`](https://github.com/RociaDB/rociadb-core-sdk-python/releases/tag/v2.0.0) |
 | Go | [`rociadb-core-sdk-go`](https://github.com/RociaDB/rociadb-core-sdk-go) | `github.com/RociaDB/rociadb-core-sdk-go/v2` (Go module) | 2.0.1 | rocia-db 1.0.0 | Go 1.26 or newer | released: [GitHub release `v2.0.1`](https://github.com/RociaDB/rociadb-core-sdk-go/releases/tag/v2.0.1), tag `v2.0.1` |
+| Java | [`rociadb-core-sdk-java`](https://github.com/RociaDB/rociadb-core-sdk-java) | `io.rociadb:rociadb-sdk` (Maven) | 2.0.0 | rocia-db 1.0.0 | Java 21 or newer (tested on 21, 25) | unreleased: `main` implements 2.0.0; not yet tagged or published to Maven Central |
 
 **All SDKs follow one version scheme** — read [`VERSIONING.md`](VERSIONING.md)
 before releasing any of them:
@@ -58,73 +59,76 @@ its upload dates are ignored).
 ## Capabilities
 
 Every SDK at 2.x covers all 23 RPCs. Names translate mechanically between
-languages (snake_case in Rust and Python, camelCase in TypeScript, exported
-PascalCase in Go, where every call also takes a leading `ctx`); the table is
-here so nobody has to guess.
+languages (snake_case in Rust and Python, camelCase in TypeScript and Java,
+exported PascalCase in Go, where every call also takes a leading `ctx`); the
+table is here so nobody has to guess.
 
 ### Documents
 
-| RPC | Rust | TypeScript | Python | Go |
-| --- | --- | --- | --- | --- |
-| `PutDoc` (+ optional `PutNode` binding) | `put_document(t, c, id, &value, DocumentWriteOptions)` | `putDocument(t, c, id, value, { requestId?, nodeBinding? })` | `put_document(t, c, id, value, DocumentWriteOptions(...))` | `PutDocument(ctx, t, c, id, value, DocumentWriteOptions{})` |
-| `GetDoc` | `get_document::<T>(t, c, id)` | `getDocument<T>(t, c, id)` | `get_document(t, c, id, decoder=...)` | `GetDocument(ctx, t, c, id, &out)` |
-| `DeleteDoc` | `delete_document(t, c, id, WriteOptions)` | `deleteDocument(t, c, id, { requestId? })` | `delete_document(t, c, id, WriteOptions(...))` | `DeleteDocument(ctx, t, c, id, WriteOptions{})` |
-| `ListDoc` | `list_documents::<T>(t, c, limit, cursor)` | `listDocuments<T>(t, c, limit?, cursor?)` | `list_documents(t, c, limit, cursor)` | `ListDocuments(ctx, t, c, limit, cursor)` |
-| `FindByField` | `search_documents::<T, V>(t, c, field, &value, limit, cursor)` | `searchDocuments<T>(t, c, field, value, limit?, cursor?)` | `search_documents(t, c, field, value, limit, cursor)` | `SearchDocuments(ctx, t, c, field, value, limit, cursor)` |
-| `QueryDoc` | `query_documents::<T>(t, c, &filters, &sort, limit, cursor)` | `queryDocuments<T>(t, c, filters, sort, limit?, cursor?)` | `query_documents(t, c, filters, sort, limit, cursor)` | `QueryDocuments(ctx, t, c, filters, sort, limit, cursor)` |
-| `ListCollections` | `list_collections(t, limit, cursor)` | `listCollections(t, limit?, cursor?)` | `list_collections(t, limit, cursor)` | `ListCollections(ctx, t, limit, cursor)` |
+| RPC | Rust | TypeScript | Python | Go | Java |
+| --- | --- | --- | --- | --- | --- |
+| `PutDoc` (+ optional `PutNode` binding) | `put_document(t, c, id, &value, DocumentWriteOptions)` | `putDocument(t, c, id, value, { requestId?, nodeBinding? })` | `put_document(t, c, id, value, DocumentWriteOptions(...))` | `PutDocument(ctx, t, c, id, value, DocumentWriteOptions{})` | `putDocument(t, c, id, value, DocumentWriteOptions)` |
+| `GetDoc` | `get_document::<T>(t, c, id)` | `getDocument<T>(t, c, id)` | `get_document(t, c, id, decoder=...)` | `GetDocument(ctx, t, c, id, &out)` | `getDocument(t, c, id, Class<T>)` |
+| `DeleteDoc` | `delete_document(t, c, id, WriteOptions)` | `deleteDocument(t, c, id, { requestId? })` | `delete_document(t, c, id, WriteOptions(...))` | `DeleteDocument(ctx, t, c, id, WriteOptions{})` | `deleteDocument(t, c, id, WriteOptions)` |
+| `ListDoc` | `list_documents::<T>(t, c, limit, cursor)` | `listDocuments<T>(t, c, limit?, cursor?)` | `list_documents(t, c, limit, cursor)` | `ListDocuments(ctx, t, c, limit, cursor)` | `listDocuments(t, c, Class<T>, limit, cursor)` |
+| `FindByField` | `search_documents::<T, V>(t, c, field, &value, limit, cursor)` | `searchDocuments<T>(t, c, field, value, limit?, cursor?)` | `search_documents(t, c, field, value, limit, cursor)` | `SearchDocuments(ctx, t, c, field, value, limit, cursor)` | `searchDocuments(t, c, field, value, Class<T>, limit, cursor)` |
+| `QueryDoc` | `query_documents::<T>(t, c, &filters, &sort, limit, cursor)` | `queryDocuments<T>(t, c, filters, sort, limit?, cursor?)` | `query_documents(t, c, filters, sort, limit, cursor)` | `QueryDocuments(ctx, t, c, filters, sort, limit, cursor)` | `queryDocuments(t, c, filters, sort, Class<T>, limit, cursor)` |
+| `ListCollections` | `list_collections(t, limit, cursor)` | `listCollections(t, limit?, cursor?)` | `list_collections(t, limit, cursor)` | `ListCollections(ctx, t, limit, cursor)` | `listCollections(t, limit, cursor)` |
 
 ### Graph
 
-| RPC | Rust | TypeScript | Python | Go |
-| --- | --- | --- | --- | --- |
-| `PutNode` | `put_node(t, g, id, &value, WriteOptions)`, `put_nodes(t, g, nodes)` | `putNode(t, g, id, value, { requestId? })`, `putNodes(t, g, nodes)` | `put_node(t, g, id, value, WriteOptions(...))`, `put_nodes(t, g, nodes)` | `PutNode(ctx, t, g, id, value, WriteOptions{})`, `PutNodes(ctx, t, g, nodes)` |
-| `GetNode` | `get_node::<T>(t, g, id)` | `getNode<T>(t, g, id)` | `get_node(t, g, id, decoder=...)` | `GetNode(ctx, t, g, id, &out)` |
-| `AddEdge` | `add_edge(t, g, EdgeInput)`, `add_edges(t, g, edges)` | `addEdge(t, g, edge)`, `addEdges(t, g, edges)` | `add_edge(t, g, EdgeInput(...))`, `add_edges(t, g, edges)` | `AddEdge(ctx, t, g, EdgeInput{})`, `AddEdges(ctx, t, g, edges)` |
-| `GetEdge` | `get_edge::<T>(t, g, id) -> Edge<T>` | `getEdge<T>(t, g, id): Edge<T>` | `get_edge(t, g, id) -> Edge` | `GetEdge(ctx, t, g, id) (*Edge, error)` |
-| `DeleteEdge` | `delete_edge(t, g, id, WriteOptions)` | `deleteEdge(t, g, id, { requestId? })` | `delete_edge(t, g, id, WriteOptions(...))` | `DeleteEdge(ctx, t, g, id, WriteOptions{})` |
-| `NeighborsOut` | `neighbors_out(t, g, from, label, limit, cursor)` | `neighborsOut(t, g, from, label, limit?, cursor?)` | `neighbors_out(t, g, from_id, label, limit, cursor)` | `NeighborsOut(ctx, t, g, from, label, limit, cursor)` |
-| `NeighborsIn` | `neighbors_in(t, g, to, label, limit, cursor)` | `neighborsIn(t, g, to, label, limit?, cursor?)` | `neighbors_in(t, g, to_id, label, limit, cursor)` | `NeighborsIn(ctx, t, g, to, label, limit, cursor)` |
-| `ListGraphs` | `list_graphs(t, limit, cursor)` | `listGraphs(t, limit?, cursor?)` | `list_graphs(t, limit, cursor)` | `ListGraphs(ctx, t, limit, cursor)` |
-| `ListNodes` | `list_nodes(t, g, limit, cursor)` | `listNodes(t, g, limit?, cursor?)` | `list_nodes(t, g, limit, cursor)` | `ListNodes(ctx, t, g, limit, cursor)` |
+| RPC | Rust | TypeScript | Python | Go | Java |
+| --- | --- | --- | --- | --- | --- |
+| `PutNode` | `put_node(t, g, id, &value, WriteOptions)`, `put_nodes(t, g, nodes)` | `putNode(t, g, id, value, { requestId? })`, `putNodes(t, g, nodes)` | `put_node(t, g, id, value, WriteOptions(...))`, `put_nodes(t, g, nodes)` | `PutNode(ctx, t, g, id, value, WriteOptions{})`, `PutNodes(ctx, t, g, nodes)` | `putNode(t, g, id, value, WriteOptions)`, `putNodes(t, g, List<NodeInput>)` |
+| `GetNode` | `get_node::<T>(t, g, id)` | `getNode<T>(t, g, id)` | `get_node(t, g, id, decoder=...)` | `GetNode(ctx, t, g, id, &out)` | `getNode(t, g, id, Class<T>)` |
+| `AddEdge` | `add_edge(t, g, EdgeInput)`, `add_edges(t, g, edges)` | `addEdge(t, g, edge)`, `addEdges(t, g, edges)` | `add_edge(t, g, EdgeInput(...))`, `add_edges(t, g, edges)` | `AddEdge(ctx, t, g, EdgeInput{})`, `AddEdges(ctx, t, g, edges)` | `addEdge(t, g, EdgeInput)`, `addEdges(t, g, List<EdgeInput>)` |
+| `GetEdge` | `get_edge::<T>(t, g, id) -> Edge<T>` | `getEdge<T>(t, g, id): Edge<T>` | `get_edge(t, g, id) -> Edge` | `GetEdge(ctx, t, g, id) (*Edge, error)` | `getEdge(t, g, id, Class<T>): Edge<T>` |
+| `DeleteEdge` | `delete_edge(t, g, id, WriteOptions)` | `deleteEdge(t, g, id, { requestId? })` | `delete_edge(t, g, id, WriteOptions(...))` | `DeleteEdge(ctx, t, g, id, WriteOptions{})` | `deleteEdge(t, g, id, WriteOptions)` |
+| `NeighborsOut` | `neighbors_out(t, g, from, label, limit, cursor)` | `neighborsOut(t, g, from, label, limit?, cursor?)` | `neighbors_out(t, g, from_id, label, limit, cursor)` | `NeighborsOut(ctx, t, g, from, label, limit, cursor)` | `neighborsOut(t, g, from, label, limit, cursor)` |
+| `NeighborsIn` | `neighbors_in(t, g, to, label, limit, cursor)` | `neighborsIn(t, g, to, label, limit?, cursor?)` | `neighbors_in(t, g, to_id, label, limit, cursor)` | `NeighborsIn(ctx, t, g, to, label, limit, cursor)` | `neighborsIn(t, g, to, label, limit, cursor)` |
+| `ListGraphs` | `list_graphs(t, limit, cursor)` | `listGraphs(t, limit?, cursor?)` | `list_graphs(t, limit, cursor)` | `ListGraphs(ctx, t, limit, cursor)` | `listGraphs(t, limit, cursor)` |
+| `ListNodes` | `list_nodes(t, g, limit, cursor)` | `listNodes(t, g, limit?, cursor?)` | `list_nodes(t, g, limit, cursor)` | `ListNodes(ctx, t, g, limit, cursor)` | `listNodes(t, g, limit, cursor)` |
 
 Helpers built on them, in every SDK: `neighbor_nodes_out` / `neighborNodesOut`
 and `neighbor_nodes_in` / `neighborNodesIn` (one page plus each neighbor's
 payload), and `get_outgoing_neighbor_nodes` / `getOutgoingNeighborNodes` and
 `get_incoming_neighbor_nodes` / `getIncomingNeighborNodes` (every page,
 unbounded). Python uses the Rust spellings; Go uses `NeighborNodesOut`,
-`NeighborNodesIn`, `GetOutgoingNeighborNodes` and `GetIncomingNeighborNodes`.
+`NeighborNodesIn`, `GetOutgoingNeighborNodes` and `GetIncomingNeighborNodes`;
+Java uses the TypeScript spellings, with the decoding `Class<T>` before
+`limit` (`neighborNodesOut(t, g, node, label, Class<T>, limit, cursor)`,
+`getOutgoingNeighborNodes(t, g, node, label, Class<T>)`).
 
 ### Files
 
-| RPC | Rust | TypeScript | Python | Go |
-| --- | --- | --- | --- | --- |
-| `Upload` — in-memory, assisted | `upload_file(t, b, f, bytes, FileUploadOptions)` | `uploadFile(t, b, f, bytes, options?)` | `upload_file(t, b, f, data, FileUploadOptions(...))` | `UploadFile(ctx, t, b, f, data, FileUploadOptions{})` |
-| `Upload` — streaming, re-chunked and validated | `upload_file_chunked(t, b, f, chunks, FileStreamUploadOptions)` | `uploadFileChunked(t, b, f, chunks, options)` | `upload_file_chunked(t, b, f, chunks, FileStreamUploadOptions(...))` | `UploadFileChunked(ctx, t, b, f, src, FileStreamUploadOptions{})` |
-| `Upload` — raw, caller-built messages | `upload_file_stream(requests)` | `uploadFileStream(requests)` | `upload_file_stream(requests)` | `UploadFileStream(ctx, requests)` |
-| `Download` | `download_file_stream`, `download_file`, `download_file_verified`, `download_file_verified_to` | `downloadFileStream`, `downloadFile`, `downloadFileVerified`, `downloadFileVerifiedTo` | `download_file_stream`, `download_file`, `download_file_verified`, `download_file_verified_to` | `DownloadFileStream`, `DownloadFile`, `DownloadFileVerified`, `DownloadFileVerifiedTo` |
-| `Stat` | `stat_file(t, b, f) -> FileMetadata` | `statFile(t, b, f): FileMetadata` | `stat_file(t, b, f) -> FileMetadata` | `StatFile(ctx, t, b, f) (*FileMetadata, error)` |
-| `Delete` | `delete_file(t, b, f, WriteOptions)` | `deleteFile(t, b, f, { requestId? })` | `delete_file(t, b, f, WriteOptions(...))` | `DeleteFile(ctx, t, b, f, WriteOptions{})` |
-| `ListBuckets` | `list_buckets(t, limit, cursor)` | `listBuckets(t, limit?, cursor?)` | `list_buckets(t, limit, cursor)` | `ListBuckets(ctx, t, limit, cursor)` |
-| `ListFiles` | `list_files(t, b, limit, cursor)` | `listFiles(t, b, limit?, cursor?)` | `list_files(t, b, limit, cursor)` | `ListFiles(ctx, t, b, limit, cursor)` |
+| RPC | Rust | TypeScript | Python | Go | Java |
+| --- | --- | --- | --- | --- | --- |
+| `Upload` — in-memory, assisted | `upload_file(t, b, f, bytes, FileUploadOptions)` | `uploadFile(t, b, f, bytes, options?)` | `upload_file(t, b, f, data, FileUploadOptions(...))` | `UploadFile(ctx, t, b, f, data, FileUploadOptions{})` | `uploadFile(t, b, f, byte[], FileUploadOptions)` |
+| `Upload` — streaming, re-chunked and validated | `upload_file_chunked(t, b, f, chunks, FileStreamUploadOptions)` | `uploadFileChunked(t, b, f, chunks, options)` | `upload_file_chunked(t, b, f, chunks, FileStreamUploadOptions(...))` | `UploadFileChunked(ctx, t, b, f, src, FileStreamUploadOptions{})` | `uploadFileChunked(t, b, f, InputStream, FileStreamUploadOptions)` |
+| `Upload` — raw, caller-built messages | `upload_file_stream(requests)` | `uploadFileStream(requests)` | `upload_file_stream(requests)` | `UploadFileStream(ctx, requests)` | `uploadFileStream(Iterator<UploadRequest>)` |
+| `Download` | `download_file_stream`, `download_file`, `download_file_verified`, `download_file_verified_to` | `downloadFileStream`, `downloadFile`, `downloadFileVerified`, `downloadFileVerifiedTo` | `download_file_stream`, `download_file`, `download_file_verified`, `download_file_verified_to` | `DownloadFileStream`, `DownloadFile`, `DownloadFileVerified`, `DownloadFileVerifiedTo` | `downloadFileStream`, `downloadFile`, `downloadFileVerified`, `downloadFileVerifiedTo` |
+| `Stat` | `stat_file(t, b, f) -> FileMetadata` | `statFile(t, b, f): FileMetadata` | `stat_file(t, b, f) -> FileMetadata` | `StatFile(ctx, t, b, f) (*FileMetadata, error)` | `statFile(t, b, f): FileMetadata` |
+| `Delete` | `delete_file(t, b, f, WriteOptions)` | `deleteFile(t, b, f, { requestId? })` | `delete_file(t, b, f, WriteOptions(...))` | `DeleteFile(ctx, t, b, f, WriteOptions{})` | `deleteFile(t, b, f, WriteOptions)` |
+| `ListBuckets` | `list_buckets(t, limit, cursor)` | `listBuckets(t, limit?, cursor?)` | `list_buckets(t, limit, cursor)` | `ListBuckets(ctx, t, limit, cursor)` | `listBuckets(t, limit, cursor)` |
+| `ListFiles` | `list_files(t, b, limit, cursor)` | `listFiles(t, b, limit?, cursor?)` | `list_files(t, b, limit, cursor)` | `ListFiles(ctx, t, b, limit, cursor)` | `listFiles(t, b, limit, cursor)` |
 
 ### Tenants
 
-| RPC | Rust | TypeScript | Python | Go |
-| --- | --- | --- | --- | --- |
-| `ListTenants` | `list_tenants(limit, cursor)` | `listTenants(limit?, cursor?)` | `list_tenants(limit, cursor)` | `ListTenants(ctx, limit, cursor)` |
+| RPC | Rust | TypeScript | Python | Go | Java |
+| --- | --- | --- | --- | --- | --- |
+| `ListTenants` | `list_tenants(limit, cursor)` | `listTenants(limit?, cursor?)` | `list_tenants(limit, cursor)` | `ListTenants(ctx, limit, cursor)` | `listTenants(limit, cursor)` |
 
 ### Client, authentication and resilience
 
-| Capability | Rust | TypeScript | Python | Go |
-| --- | --- | --- | --- | --- |
-| Build a client | `RociaDbBuilder::new()…build().await` | `new RociaDbBuilder()…build()` | `await RociaDbBuilder()…build()` | `rociadb.New(ctx, opts...)` |
-| Build on your own channel | `build_with_channel(Channel)` | `buildWithChannel(grpc.Channel)` | `build_with_channel(grpc.aio.Channel)` | `rociadb.NewWithConn(ctx, *grpc.ClientConn, opts...)` |
-| Settings | `host`, `auth_client_credentials`, `disable_auth`, `connect_timeout`, `request_timeout`, `tls_config`, `http2_keep_alive`, `max_decoding_message_size`, `max_file_bytes` | the same, in camelCase | the same names | `WithHost`, `WithClientCredentials`, `WithoutAuth`, `WithConnectTimeout`, `WithRequestTimeout`, `WithTLSConfig`, `WithKeepAlive`, `WithMaxDecodingMessageSize`, `WithMaxFileBytes` (plus `WithLogger(*slog.Logger)`, which only chooses where logs go) |
-| Refresh the token now / lazily | `refresh_auth_token()`, `invalidate_auth_token()` | `refreshAuthToken()`, `invalidateAuthToken()` | `refresh_auth_token()`, `invalidate_auth_token()` | `RefreshAuthToken(ctx)`, `InvalidateAuthToken()` |
-| Replay `ABORTED` with backoff | `retry(&RetryPolicy, op)` | `retry(policy, op)` | `retry(RetryPolicy(...), op)` | `rociadb.Retry(ctx, RetryPolicy{}, op)` |
-| Standalone token handling | `auth::fetch_token`, `auth::TokenManager` | `fetchToken`, `TokenManager` | `fetch_token`, `TokenManager` | `auth.FetchToken`, `auth.TokenManager` |
-| Release the connection | drop the last client clone | `close()` | `await close()` / `async with` | `Close()` |
+| Capability | Rust | TypeScript | Python | Go | Java |
+| --- | --- | --- | --- | --- | --- |
+| Build a client | `RociaDbBuilder::new()…build().await` | `new RociaDbBuilder()…build()` | `await RociaDbBuilder()…build()` | `rociadb.New(ctx, opts...)` | `new RociaDbBuilder()…build()` (a `CompletableFuture`) |
+| Build on your own channel | `build_with_channel(Channel)` | `buildWithChannel(grpc.Channel)` | `build_with_channel(grpc.aio.Channel)` | `rociadb.NewWithConn(ctx, *grpc.ClientConn, opts...)` | `buildWithChannel(io.grpc.Channel)` |
+| Settings | `host`, `auth_client_credentials`, `disable_auth`, `connect_timeout`, `request_timeout`, `tls_config`, `http2_keep_alive`, `max_decoding_message_size`, `max_file_bytes` | the same, in camelCase | the same names | `WithHost`, `WithClientCredentials`, `WithoutAuth`, `WithConnectTimeout`, `WithRequestTimeout`, `WithTLSConfig`, `WithKeepAlive`, `WithMaxDecodingMessageSize`, `WithMaxFileBytes` (plus `WithLogger(*slog.Logger)`, which only chooses where logs go) | the same, in camelCase: `host`, `authClientCredentials`, `disableAuth`, `connectTimeout`, `requestTimeout`, `tlsConfig`, `http2KeepAlive`, `maxDecodingMessageSize`, `maxFileBytes` |
+| Refresh the token now / lazily | `refresh_auth_token()`, `invalidate_auth_token()` | `refreshAuthToken()`, `invalidateAuthToken()` | `refresh_auth_token()`, `invalidate_auth_token()` | `RefreshAuthToken(ctx)`, `InvalidateAuthToken()` | `refreshAuthToken()`, `invalidateAuthToken()` |
+| Replay `ABORTED` with backoff | `retry(&RetryPolicy, op)` | `retry(policy, op)` | `retry(RetryPolicy(...), op)` | `rociadb.Retry(ctx, RetryPolicy{}, op)` | `retry(RetryPolicy, () -> op)` |
+| Standalone token handling | `auth::fetch_token`, `auth::TokenManager` | `fetchToken`, `TokenManager` | `fetch_token`, `TokenManager` | `auth.FetchToken`, `auth.TokenManager` | `TokenManager.fetchToken`, `TokenManager` |
+| Release the connection | drop the last client clone | `close()` | `await close()` / `async with` | `Close()` | `close()` (`AutoCloseable`) |
 
 ## Behaviour every SDK shares
 
@@ -163,28 +167,28 @@ them:
 
 Deliberate differences, each the idiom of its language:
 
-| Topic | Rust | TypeScript | Python | Go |
-| --- | --- | --- | --- | --- |
-| Concurrency model | async (Tokio) | `Promise` | `asyncio` (`grpc.aio`) | blocking calls taking a `context.Context` |
-| Optional parameters | `#[non_exhaustive]` structs, `new()` + `with_*` setters | plain option objects | frozen dataclasses | plain structs whose zero value means "defaults" (`WriteOptions{RequestID: ..}`) |
-| Typed decoding of a payload | generic `T: DeserializeOwned` | generic `T` (unchecked) | `decoder=` callable (no reified generics) | decode into a pointer (`GetDocument(.., &out)`); pages carry `json.RawMessage` with `Decode` / `DecodeAll` (Go methods cannot be generic) |
-| Pagination arguments | `Option<u32>`, `Option<&str>` | `limit?: number`, `cursor?: string` | `limit: Optional[int] = None`, `cursor: Optional[str] = None` | `limit *uint32` (`nil` = default, `rociadb.Limit(n)`), `cursor string` (`""` = first page) |
-| Durations | `Duration` | milliseconds | seconds (`float`) | `time.Duration` |
-| `uint64` values | `u64` | `bigint` | `int` | `uint64` |
-| Edge endpoints | `from`, `to` | `from`, `to` | `from_id`, `to_id` (`from` is a keyword) | `From`, `To` |
-| Errors | `RociaDbError` enum, `match` on variants (`Status`, `Config`, …) | one `RociaDbError` class, narrow on `kind` (`"status"`, `"config"`, …) | `RociaDbError` base class, one subclass per cause (`RociaDbStatusError`, `RociaDbConfigError`, …) | `*rociadb.Error` with a `Kind` (`KindStatus`, `KindConfig`, …), `errors.As`, `rociadb.Is*` predicates |
-| Failure | `Result<T>` | rejected `Promise` | raised exception | returned `error` |
-| Releasing the client | drop the last clone (RAII) | `close()` | `await close()` or `async with` | `Close()` |
-| File timestamps | `FileTimestamp::system_time()` (nanoseconds), `unix_nanos()` | `FileTimestamp.toDate()` (milliseconds), `unixNanos()` | `FileTimestamp.to_datetime()` (microseconds), `unix_nanos()` | `FileTimestamp.Time()` (nanoseconds), `UnixNanos()` |
-| Upload dates | `with_timestamps(created, updated)` | `timestamps: { createdAt, updatedAt }` | `timestamps=FileTimestamps(created_at, updated_at)` | `Timestamps: &FileTimestamps{CreatedAt, UpdatedAt}` |
-| Streaming upload source | `Stream<Item = io::Result<Bytes>>` | `AsyncIterable<Uint8Array>` (a throwing iterator is the `Err`) | iterable or async iterable of `bytes` (a raising iterator is the error) | `io.Reader` (a read error is the failure) |
-| Download stream | `Streaming<DownloadResponse>` | `AsyncIterableIterator<Uint8Array>` | async generator of `bytes` | `io.ReadCloser` (`Close` cancels the stream) |
-| Verified download target | `&mut impl AsyncWrite` | Node.js `Writable` or WHATWG `WritableStream` | any object with a sync or async `write(bytes)` | `io.Writer` |
-| TLS settings | `ClientTlsConfig` | `grpc.ChannelCredentials` | `grpc.ChannelCredentials` | `*tls.Config` |
-| `max_decoding_message_size` with your own channel | applies | refused with a `config` error: grpc-js only reads the limit from the channel, so set `grpc.max_receive_message_length` on it | refused with `RociaDbConfigError`, for the same reason in grpc | applies (sent as a per-call option) |
-| Secrets in memory | `SecretString`, zeroized on drop | plain strings | plain strings (never in a `repr`) | plain strings in unexported fields; every type holding one formats redacted |
-| Generated protobuf types | not exposed (the four that appear in signatures are re-exported) | not exposed — generate raw types from [`proto/`](proto/) here | not exposed (`rociadb_sdk._pb` is private) | internal (`internal/pb`); the three that appear in signatures are aliased: `CollectionInfo`, `Neighbor`, `UploadRequest` |
-| Default values as constants | private | exported (`DEFAULT_PAGE_SIZE`, `UPLOAD_CHUNK_BYTES`, `DEFAULT_MAX_FILE_BYTES`, `DEFAULT_CONNECT_TIMEOUT_MS`, `DEFAULT_TOKEN_REQUEST_TIMEOUT_MS`) — the same values, read-only, no capability | exported likewise (`DEFAULT_PAGE_SIZE`, `UPLOAD_CHUNK_BYTES`, `DEFAULT_MAX_FILE_BYTES`, `DEFAULT_CONNECT_TIMEOUT`, `DEFAULT_TOKEN_REQUEST_TIMEOUT`) | private |
+| Topic | Rust | TypeScript | Python | Go | Java |
+| --- | --- | --- | --- | --- | --- |
+| Concurrency model | async (Tokio) | `Promise` | `asyncio` (`grpc.aio`) | blocking calls taking a `context.Context` | `CompletableFuture`, each call on a virtual thread; cancelling the future cancels the call |
+| Optional parameters | `#[non_exhaustive]` structs, `new()` + `with_*` setters | plain option objects | frozen dataclasses | plain structs whose zero value means "defaults" (`WriteOptions{RequestID: ..}`) | immutable option classes, `defaults()` / `of(..)` plus `with*` methods returning a copy |
+| Typed decoding of a payload | generic `T: DeserializeOwned` | generic `T` (unchecked) | `decoder=` callable (no reified generics) | decode into a pointer (`GetDocument(.., &out)`); pages carry `json.RawMessage` with `Decode` / `DecodeAll` (Go methods cannot be generic) | a `Class<T>` argument (Jackson); `JsonNode.class` when the shape is unknown |
+| Pagination arguments | `Option<u32>`, `Option<&str>` | `limit?: number`, `cursor?: string` | `limit: Optional[int] = None`, `cursor: Optional[str] = None` | `limit *uint32` (`nil` = default, `rociadb.Limit(n)`), `cursor string` (`""` = first page) | `Integer limit` (`null` = default), `String cursor` (`null` = first page) |
+| Durations | `Duration` | milliseconds | seconds (`float`) | `time.Duration` | `java.time.Duration` |
+| `uint64` values | `u64` | `bigint` | `int` | `uint64` | `long`, read as unsigned (`Long.toUnsignedString`) |
+| Edge endpoints | `from`, `to` | `from`, `to` | `from_id`, `to_id` (`from` is a keyword) | `From`, `To` | `from`, `to` (`EdgeInput.builder()` names them) |
+| Errors | `RociaDbError` enum, `match` on variants (`Status`, `Config`, …) | one `RociaDbError` class, narrow on `kind` (`"status"`, `"config"`, …) | `RociaDbError` base class, one subclass per cause (`RociaDbStatusError`, `RociaDbConfigError`, …) | `*rociadb.Error` with a `Kind` (`KindStatus`, `KindConfig`, …), `errors.As`, `rociadb.Is*` predicates | one unchecked `RociaDbException`, narrow on `kind()` (`Kind.STATUS`, `Kind.CONFIG`, …); `RociaDbException.unwrap` strips the `CompletionException` of `join()` |
+| Failure | `Result<T>` | rejected `Promise` | raised exception | returned `error` | future completed exceptionally |
+| Releasing the client | drop the last clone (RAII) | `close()` | `await close()` or `async with` | `Close()` | `close()` or try-with-resources |
+| File timestamps | `FileTimestamp::system_time()` (nanoseconds), `unix_nanos()` | `FileTimestamp.toDate()` (milliseconds), `unixNanos()` | `FileTimestamp.to_datetime()` (microseconds), `unix_nanos()` | `FileTimestamp.Time()` (nanoseconds), `UnixNanos()` | `FileTimestamp.toInstant()` (nanoseconds), `unixNanos()` (a `long`: years 1677 to 2262) |
+| Upload dates | `with_timestamps(created, updated)` | `timestamps: { createdAt, updatedAt }` | `timestamps=FileTimestamps(created_at, updated_at)` | `Timestamps: &FileTimestamps{CreatedAt, UpdatedAt}` | `withTimestamps(createdAt, updatedAt)` |
+| Streaming upload source | `Stream<Item = io::Result<Bytes>>` | `AsyncIterable<Uint8Array>` (a throwing iterator is the `Err`) | iterable or async iterable of `bytes` (a raising iterator is the error) | `io.Reader` (a read error is the failure) | `InputStream` (an `IOException` is the failure) |
+| Download stream | `Streaming<DownloadResponse>` | `AsyncIterableIterator<Uint8Array>` | async generator of `bytes` | `io.ReadCloser` (`Close` cancels the stream) | `DownloadStream`, an `Iterator<byte[]>` that is `AutoCloseable` (`close` cancels the stream) |
+| Verified download target | `&mut impl AsyncWrite` | Node.js `Writable` or WHATWG `WritableStream` | any object with a sync or async `write(bytes)` | `io.Writer` | `OutputStream` |
+| TLS settings | `ClientTlsConfig` | `grpc.ChannelCredentials` | `grpc.ChannelCredentials` | `*tls.Config` | `io.grpc.ChannelCredentials` |
+| `max_decoding_message_size` with your own channel | applies | refused with a `config` error: grpc-js only reads the limit from the channel, so set `grpc.max_receive_message_length` on it | refused with `RociaDbConfigError`, for the same reason in grpc | applies (sent as a per-call option) | applies (sent as a per-call option) |
+| Secrets in memory | `SecretString`, zeroized on drop | plain strings | plain strings (never in a `repr`) | plain strings in unexported fields; every type holding one formats redacted | plain strings in private fields; every type holding one formats redacted |
+| Generated protobuf types | not exposed (the four that appear in signatures are re-exported) | not exposed — generate raw types from [`proto/`](proto/) here | not exposed (`rociadb_sdk._pb` is private) | internal (`internal/pb`); the three that appear in signatures are aliased: `CollectionInfo`, `Neighbor`, `UploadRequest` | generated into `rocia.v1` (the `.proto` has no `java_package`); `CollectionInfo` and `Neighbor` are SDK records, and only `rocia.v1.Rocia.UploadRequest` appears in a signature |
+| Default values as constants | private | exported (`DEFAULT_PAGE_SIZE`, `UPLOAD_CHUNK_BYTES`, `DEFAULT_MAX_FILE_BYTES`, `DEFAULT_CONNECT_TIMEOUT_MS`, `DEFAULT_TOKEN_REQUEST_TIMEOUT_MS`) — the same values, read-only, no capability | exported likewise (`DEFAULT_PAGE_SIZE`, `UPLOAD_CHUNK_BYTES`, `DEFAULT_MAX_FILE_BYTES`, `DEFAULT_CONNECT_TIMEOUT`, `DEFAULT_TOKEN_REQUEST_TIMEOUT`) | private | private |
 
 ## Adopting a contract in an SDK
 
