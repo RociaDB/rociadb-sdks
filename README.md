@@ -46,6 +46,7 @@ once it implements all of it, and nothing more.
 | --- | --- | --- |
 | rocia-db 1.0.0 | [`proto/v1.0.0/rocia.proto`](proto/v1.0.0/rocia.proto) | `GetEdge` (the 23rd RPC); `ids` on the three document listings; `created_at` / `updated_at` on `UploadRequest`; an `optional` page `limit` |
 | rocia-db 1.1.0-rc.1 (release candidate) | [`proto/v1.1.0-rc.1/rocia.proto`](proto/v1.1.0-rc.1/rocia.proto) | `ShortestPath` (the 24th RPC, on `GraphService`): the fewest-hops path between two nodes, through optional ordered `via` waypoints, with a `label` filter, an `optional` `max_hops` and a `PathDirection` (`OUT`, `IN`, `ANY`) |
+| rocia-db 1.1.0-rc.2 (release candidate) | [`proto/v1.1.0-rc.2/rocia.proto`](proto/v1.1.0-rc.2/rocia.proto) | `steps` on `ShortestPathRequest`: a `PathStep` (`label`, `direction`) per hop, so the path has exactly that many hops and hop `i` follows `steps[i]`; a blank label or an `UNSPECIFIED` direction falls back to any label or the request's direction; refused with `label` or `via` |
 
 Each file is a byte-for-byte copy of the server's `proto/rocia/v1/rocia.proto`
 at that release tag. A published file is **never modified**: a new server
@@ -61,6 +62,14 @@ simply leaves out the fields that were added (a 1.0.0 client talking to an
 older server gets empty `ids`, and its upload dates are ignored). An RPC the
 server does not have yet is refused with `UNIMPLEMENTED`: `ShortestPath`
 against a server older than 1.1.0-rc.1.
+
+A request field the server does not have yet is **ignored without an error**,
+and the call runs as if it were absent. Where that field narrows the answer,
+the older server's answer is wider, not refused: a server older than
+1.1.0-rc.2 ignores `ShortestPath`'s `steps` and answers as if there were none:
+the shortest path over any label, of any length up to `max_hops`. A client
+that relies on `steps` (to check a permission, say) must not run against such a
+server.
 
 ## Capabilities
 
