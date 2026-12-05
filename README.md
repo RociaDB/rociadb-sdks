@@ -45,10 +45,13 @@ once it implements all of it, and nothing more.
 | Contract | File | What it added |
 | --- | --- | --- |
 | rocia-db 1.0.0 | [`proto/v1.0.0/rocia.proto`](proto/v1.0.0/rocia.proto) | `GetEdge` (the 23rd RPC); `ids` on the three document listings; `created_at` / `updated_at` on `UploadRequest`; an `optional` page `limit` |
+| rocia-db 1.1.0-rc.1 (release candidate) | [`proto/v1.1.0-rc.1/rocia.proto`](proto/v1.1.0-rc.1/rocia.proto) | `ShortestPath` (the 24th RPC, on `GraphService`): the fewest-hops path between two nodes, through optional ordered `via` waypoints, with a `label` filter, an `optional` `max_hops` and a `PathDirection` (`OUT`, `IN`, `ANY`) |
 
 Each file is a byte-for-byte copy of the server's `proto/rocia/v1/rocia.proto`
 at that release tag. A published file is **never modified**: a new server
-release gets a new directory. An SDK targeting a contract copies that file and
+release gets a new directory. A release candidate's tag (`vX.Y.Z-rc.N`) gets
+one too, `proto/vX.Y.Z-rc.N/`, so SDKs can build against its contract before
+the server ships; the final release is published under its own `proto/vX.Y.Z/`. An SDK targeting a contract copies that file and
 checks in CI that its copy is still identical (see
 [Adopting a contract in an SDK](#adopting-a-contract-in-an-sdk)).
 
