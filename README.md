@@ -51,13 +51,16 @@ Each file is a byte-for-byte copy of the server's `proto/rocia/v1/rocia.proto`
 at that release tag. A published file is **never modified**: a new server
 release gets a new directory. A release candidate's tag (`vX.Y.Z-rc.N`) gets
 one too, `proto/vX.Y.Z-rc.N/`, so SDKs can build against its contract before
-the server ships; the final release is published under its own `proto/vX.Y.Z/`. An SDK targeting a contract copies that file and
-checks in CI that its copy is still identical (see
+the server ships; the final release is published under its own
+`proto/vX.Y.Z/`. An SDK targeting a contract copies that file and checks in CI
+that its copy is still identical (see
 [Adopting a contract in an SDK](#adopting-a-contract-in-an-sdk)).
 
-An older server answers every call of a newer contract; it simply leaves out
-what was added (a 1.0.0 client talking to an older server gets empty `ids`, and
-its upload dates are ignored).
+An older server answers every call of a newer contract that it already has; it
+simply leaves out the fields that were added (a 1.0.0 client talking to an
+older server gets empty `ids`, and its upload dates are ignored). An RPC the
+server does not have yet is refused with `UNIMPLEMENTED`: `ShortestPath`
+against a server older than 1.1.0.
 
 ## Capabilities
 
