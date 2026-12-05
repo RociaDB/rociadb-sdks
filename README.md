@@ -60,7 +60,7 @@ An older server answers every call of a newer contract that it already has; it
 simply leaves out the fields that were added (a 1.0.0 client talking to an
 older server gets empty `ids`, and its upload dates are ignored). An RPC the
 server does not have yet is refused with `UNIMPLEMENTED`: `ShortestPath`
-against a server older than 1.1.0.
+against a server older than 1.1.0-rc.1.
 
 ## Capabilities
 
