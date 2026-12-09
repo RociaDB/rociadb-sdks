@@ -47,13 +47,14 @@ once it implements all of it, and nothing more.
 | rocia-db 1.0.0 | [`proto/v1.0.0/rocia.proto`](proto/v1.0.0/rocia.proto) | `GetEdge` (the 23rd RPC); `ids` on the three document listings; `created_at` / `updated_at` on `UploadRequest`; an `optional` page `limit` |
 | rocia-db 1.1.0-rc.1 (release candidate) | [`proto/v1.1.0-rc.1/rocia.proto`](proto/v1.1.0-rc.1/rocia.proto) | `ShortestPath` (the 24th RPC, on `GraphService`): the fewest-hops path between two nodes, through optional ordered `via` waypoints, with a `label` filter, an `optional` `max_hops` and a `PathDirection` (`OUT`, `IN`, `ANY`) |
 | rocia-db 1.1.0-rc.2 (release candidate) | [`proto/v1.1.0-rc.2/rocia.proto`](proto/v1.1.0-rc.2/rocia.proto) | `steps` on `ShortestPathRequest`: a `PathStep` (`label`, `direction`) per hop, so the path has exactly that many hops and hop `i` follows `steps[i]`; a blank label or an `UNSPECIFIED` direction falls back to any label or the request's direction; refused with `label` or `via` |
+| rocia-db 1.1.0 | [`proto/v1.1.0/rocia.proto`](proto/v1.1.0/rocia.proto) | Over 1.1.0-rc.2: `DeleteNode` (on `GraphService`), which deletes a node and, in the same atomic write, every edge from or to it, and answers `Ok` for an absent node; `BatchGetDoc` and `BatchPutDoc` (on `DocumentService`): up to `limits.max_batch_docs` documents (100 by default) of one tenant, read on one state of the store (`documents` with their `version`, and `missing`, each in request order) or written all or nothing (8 MiB in all by default, one `if_version` / `if_absent` condition per document, a refusal naming `docs[i]`), which makes 27 RPCs; a `condition` oneof on `PutDocRequest` and `PutNodeRequest`: `if_version` (write only if the stored version is still this one, else `FAILED_PRECONDITION`, reason `version_mismatch`) or `if_absent` (create only, else `ALREADY_EXISTS`), and the opaque `version` that `GetDocResponse` and `GetNodeResponse` now return for it; `include_nodes` / `include_edges` on `NeighborsOutRequest` and `NeighborsInRequest`, which fill the new `optional` `node_json` / `edge_json` of `Neighbor`; a byte range on `DownloadRequest` (`offset`, `optional` `length`, `optional` `if_version`; past the end, `OUT_OF_RANGE`, reason `out_of_range`) and the file `version` that `StatResponse` now returns for it; `QUERY_OPERATOR_GT`, `_GTE`, `_LT` and `_LTE`: one number or string, matching values of that type only, served by a range index (`UNAVAILABLE`, reason `range_index_building`, while it is built). Its release candidates rc.3 to rc.5 were not published here: the final release came first |
 
 Each file is a byte-for-byte copy of the server's `proto/rocia/v1/rocia.proto`
 at that release tag. A published file is **never modified**: a new server
 release gets a new directory. A release candidate's tag (`vX.Y.Z-rc.N`) gets
 one too, `proto/vX.Y.Z-rc.N/`, so SDKs can build against its contract before
-the server ships; the final release is published under its own
-`proto/vX.Y.Z/`. An SDK targeting a contract copies that file and checks in CI
+the server ships, unless the final release ships before any SDK needs it; the
+final release is published under its own `proto/vX.Y.Z/`. An SDK targeting a contract copies that file and checks in CI
 that its copy is still identical (see
 [Adopting a contract in an SDK](#adopting-a-contract-in-an-sdk)).
 
@@ -61,7 +62,12 @@ An older server answers every call of a newer contract that it already has; it
 simply leaves out the fields that were added (a 1.0.0 client talking to an
 older server gets empty `ids`, and its upload dates are ignored). An RPC the
 server does not have yet is refused with `UNIMPLEMENTED`: `ShortestPath`
-against a server older than 1.1.0-rc.1.
+against a server older than 1.1.0-rc.1; `DeleteNode`, `BatchGetDoc` and
+`BatchPutDoc` against a server older than 1.1.0. A response field the server
+does not have yet arrives empty: an empty `version` from `GetDoc`, `GetNode`,
+`BatchGetDoc` or `Stat` is how a client tells it is talking to a server older
+than 1.1.0. A value added to an existing enum is refused, not ignored: a server
+older than 1.1.0 answers `INVALID_ARGUMENT` to the four comparison operators.
 
 A request field the server does not have yet is **ignored without an error**,
 and the call runs as if it were absent. Where that field narrows the answer,
@@ -70,6 +76,18 @@ the older server's answer is wider, not refused: a server older than
 the shortest path over any label, of any length up to `max_hops`. A client
 that relies on `steps` (to check a permission, say) must not run against such a
 server.
+
+The fields rocia-db 1.1.0 adds to existing requests behave the same way
+against an older server, and two of them turn a refusal into a write:
+
+- `if_version` and `if_absent` on `PutDoc` and `PutNode` are ignored, and the
+  write is **unconditional**: a read-modify-write or a create-only write must
+  not run against such a server.
+- `offset`, `length` and `if_version` on `Download` are ignored, and the whole
+  file is served from its first byte: check that `Stat` returns a non-empty
+  `version` before relying on a range.
+- `include_nodes` and `include_edges` are ignored, and every `Neighbor` comes
+  without its `node_json` and `edge_json`.
 
 ## Capabilities
 
