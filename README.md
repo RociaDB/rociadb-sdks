@@ -16,7 +16,7 @@ repository and only here.
 
 | Language | Repository | Package | Version | Server contract | Runtime | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Rust | [`rociadb-core-sdk-rust`](https://github.com/RociaDB/rociadb-core-sdk-rust) | [`rociadb-sdk`](https://crates.io/crates/rociadb-sdk) on crates.io | 2.0.0 | rocia-db 1.0.0 | Rust 1.85 or newer | released: [crates.io 2.0.0](https://crates.io/crates/rociadb-sdk/2.0.0), tag `v2.0.0`; `main` holds an unreleased 2.0.1 (CI and docs only) |
+| Rust | [`rociadb-core-sdk-rust`](https://github.com/RociaDB/rociadb-core-sdk-rust) | [`rociadb-sdk`](https://crates.io/crates/rociadb-sdk) on crates.io | 2.0.0 | rocia-db 1.0.0 | Rust 1.85 or newer | released: [crates.io 2.0.0](https://crates.io/crates/rociadb-sdk/2.0.0), tag `v2.0.0`; `main` holds the whole of 2.1, on the rocia-db 1.1.0 contract, not yet released |
 | TypeScript (Node.js) | [`rociadb-core-sdk-ts`](https://github.com/RociaDB/rociadb-core-sdk-ts) | [`@rocia/rociadb-sdk`](https://www.npmjs.com/package/@rocia/rociadb-sdk) on npm | 2.0.0 | rocia-db 1.0.0 | Node.js 22 or newer (tested on 22, 24, 26) | released: [npm 2.0.0](https://www.npmjs.com/package/@rocia/rociadb-sdk/v/2.0.0), [GitHub release `v2.0.0`](https://github.com/RociaDB/rociadb-core-sdk-ts/releases/tag/v2.0.0) |
 | Python | [`rociadb-core-sdk-python`](https://github.com/RociaDB/rociadb-core-sdk-python) | [`rociadb-sdk`](https://pypi.org/project/rociadb-sdk/) on PyPI | 2.0.0 | rocia-db 1.0.0 | Python 3.11 to 3.15 | released: [PyPI 2.0.0](https://pypi.org/project/rociadb-sdk/2.0.0/), [GitHub release `v2.0.0`](https://github.com/RociaDB/rociadb-core-sdk-python/releases/tag/v2.0.0) |
 | Go | [`rociadb-core-sdk-go`](https://github.com/RociaDB/rociadb-core-sdk-go) | `github.com/RociaDB/rociadb-core-sdk-go/v2` (Go module) | 2.0.1 | rocia-db 1.0.0 | Go 1.26 or newer | released: [GitHub release `v2.0.1`](https://github.com/RociaDB/rociadb-core-sdk-go/releases/tag/v2.0.1), tag `v2.0.1` |
@@ -38,7 +38,8 @@ once it implements all of it, and nothing more.
 
 | Version | Server contract | Feature set |
 | --- | --- | --- |
-| 2.0 | rocia-db 1.0.0 | The 23 RPCs and every helper, setting and error cause in [Capabilities](#capabilities), with the behaviour in [Behaviour every SDK shares](#behaviour-every-sdk-shares). |
+| 2.0 | rocia-db 1.0.0 | The 23 RPCs and every helper, setting and error cause in [Capabilities](#capabilities) not marked *2.1*, with the behaviour in [Behaviour every SDK shares](#behaviour-every-sdk-shares) not marked *2.1*. |
+| 2.1 | rocia-db 1.1.0 | Everything in 2.0, plus the 4 RPCs, options, results, helpers and error causes marked *2.1* in [Capabilities](#capabilities) — 27 RPCs in all — with the behaviour in [Behaviour every SDK shares](#behaviour-every-sdk-shares). Additive: no 2.0 call changes, in any language. |
 
 ## Server contracts
 
@@ -64,9 +65,8 @@ older server gets empty `ids`, and its upload dates are ignored). An RPC the
 server does not have yet is refused with `UNIMPLEMENTED`: `ShortestPath`
 against a server older than 1.1.0-rc.1; `DeleteNode`, `BatchGetDoc` and
 `BatchPutDoc` against a server older than 1.1.0. A response field the server
-does not have yet arrives empty: an empty `version` from `GetDoc`, `GetNode`,
-`BatchGetDoc` or `Stat` is how a client tells it is talking to a server older
-than 1.1.0. A value added to an existing enum is refused, not ignored: a server
+does not have yet arrives empty: an empty `version` from `GetDoc`, `GetNode` or
+`Stat` is how a client tells it is talking to a server older than 1.1.0. A value added to an existing enum is refused, not ignored: a server
 older than 1.1.0 answers `INVALID_ARGUMENT` to the four comparison operators.
 
 A request field the server does not have yet is **ignored without an error**,
@@ -91,10 +91,17 @@ against an older server, and two of them turn a refusal into a write:
 
 ## Capabilities
 
-Every SDK at 2.x covers all 23 RPCs. Names translate mechanically between
-languages (snake_case in Rust and Python, camelCase in TypeScript and Java,
-exported PascalCase in Go, where every call also takes a leading `ctx`); the
-table is here so nobody has to guess.
+Every SDK at 2.0 covers the 23 RPCs of rocia-db 1.0.0, and every SDK at 2.1 the
+27 of rocia-db 1.1.0: the rows and entries marked *2.1* are what 2.1 adds. The
+names of the 2.0 calls mostly translate mechanically between languages
+(snake_case in Rust and Python, camelCase in TypeScript and Java, exported
+PascalCase in Go, where every call also takes a leading `ctx`). Many 2.1 entries
+do not: what one language adds as a sibling method (`get_document_versioned`,
+`neighbor_entries_out`, `download_file_range`, Java's `statFileVersioned`),
+another adds as an overload or an optional argument of the 2.0 method, or as a
+field of its result (see *A second form of one operation* in
+[Where the languages differ](#where-the-languages-differ)). The table is here so
+nobody has to guess.
 
 ### Documents
 
@@ -107,6 +114,11 @@ table is here so nobody has to guess.
 | `FindByField` | `search_documents::<T, V>(t, c, field, &value, limit, cursor)` | `searchDocuments<T>(t, c, field, value, limit?, cursor?)` | `search_documents(t, c, field, value, limit, cursor)` | `SearchDocuments(ctx, t, c, field, value, limit, cursor)` | `searchDocuments(t, c, field, value, Class<T>, limit, cursor)` |
 | `QueryDoc` | `query_documents::<T>(t, c, &filters, &sort, limit, cursor)` | `queryDocuments<T>(t, c, filters, sort, limit?, cursor?)` | `query_documents(t, c, filters, sort, limit, cursor)` | `QueryDocuments(ctx, t, c, filters, sort, limit, cursor)` | `queryDocuments(t, c, filters, sort, Class<T>, limit, cursor)` |
 | `ListCollections` | `list_collections(t, limit, cursor)` | `listCollections(t, limit?, cursor?)` | `list_collections(t, limit, cursor)` | `ListCollections(ctx, t, limit, cursor)` | `listCollections(t, limit, cursor)` |
+| `BatchGetDoc` *2.1* | `batch_get_documents::<T>(t, &[DocumentRef]) -> DocumentBatch<T>`; `DocumentRef::new(c, id)`; `DocumentBatch { documents: Vec<BatchDocument<T>>, missing: Vec<DocumentRef> }`; `BatchDocument { collection, id, value, version: Option<String> }` | `batchGetDocuments<T>(t, Iterable<DocumentRef>): DocumentBatch<T>`; `DocumentRef { collection, id }`; `DocumentBatch<T> { documents: BatchDocument<T>[], missing: DocumentRef[] }`; `BatchDocument<T> { collection, id, value, version? }` | `batch_get_documents(t, [DocumentRef(c, id), ..], decoder=...) -> DocumentBatch`; `DocumentBatch(documents, missing)`; `BatchDocument(collection, id, value, version)` | `BatchGetDocuments(ctx, t, []DocumentRef{{Collection, ID}}) (*DocumentBatch, error)`; `DocumentBatch{Documents []BatchDocument, Missing []DocumentRef}`; `BatchDocument{Collection, ID, Value json.RawMessage, Version}`, `Decode(&out)` | `batchGetDocuments(t, List<DocumentRef>, Class<T>): DocumentBatch<T>`; `DocumentRef.of(c, id)`; `DocumentBatch` (`documents()`, `missing()`); `BatchDocument` (`collection()`, `id()`, `value()`, `version()`) |
+| `BatchPutDoc` *2.1* | `batch_put_documents(t, Vec<DocumentInput>, WriteOptions)`; `DocumentInput::new(c, id, value).with_if_version(v)` / `.with_if_absent()` | `batchPutDocuments(t, Iterable<DocumentInput>, { requestId? })`; `DocumentInput { collection, id, value, ifVersion?, ifAbsent? }` | `batch_put_documents(t, [DocumentInput(c, id, value, if_version=.., if_absent=..), ..], WriteOptions(...))` | `BatchPutDocuments(ctx, t, []DocumentInput{{Collection, ID, Value, Condition}}, WriteOptions{})` | `batchPutDocuments(t, List<DocumentInput>, WriteOptions)`; `DocumentInput.of(c, id, value).withIfVersion(v)` / `.withIfAbsent()` |
+| `PutDoc` condition *2.1* | `DocumentWriteOptions::new().with_if_version(v)` / `.with_if_absent()` (`condition: Option<WriteCondition>`, `WriteCondition::{IfVersion(String), IfAbsent}`) | `putDocument(t, c, id, value, { requestId?, nodeBinding?, ifVersion?, ifAbsent? })` | `put_document(t, c, id, value, DocumentWriteOptions(.., if_version=v))` / `if_absent=True` | `DocumentWriteOptions{Condition: rociadb.IfVersion(v)}` / `rociadb.IfAbsent()` | `DocumentWriteOptions.defaults().withIfVersion(v)` / `.withIfAbsent()` |
+| `GetDoc` with its version *2.1* | `get_document_versioned::<T>(t, c, id) -> Versioned<T>` (`value`, `version: Option<String>`) | `getDocument<T>(t, c, id, { withVersion: true }): Versioned<T>` (`value`, `version?`) | `get_document(t, c, id, with_version=True, decoder=...) -> Versioned` (`value`, `version: Optional[str]`) | `GetDocumentVersioned(ctx, t, c, id, &out) (string, error)` | `getDocumentVersioned(t, c, id, Class<T>): Versioned<T>` (`value()`, `version(): Optional<String>`) |
+| `QueryDoc` comparisons *2.1* | `DocumentQueryOperator::{Gt, Gte, Lt, Lte}` in the filters of `query_documents`, one number or string | `queryDocuments<T>(t, c, filters, sort, limit, cursor, { comparisons: [{ field, operator, value }] })`; `operator`: `"gt" \| "gte" \| "lt" \| "lte"` | `query_documents(t, c, filters, sort, limit, cursor, options=DocumentQueryOptions(comparisons=[DocumentQueryComparison(field, DocumentQueryComparisonOperator.GT, value)]))` | `QueryGt`, `QueryGte`, `QueryLt`, `QueryLte` (`QueryOperator`), one value in `QueryFilter.Values` | `DocumentQueryComparison.of(field, DocumentQueryComparisonOperator.GT, value)` among the filters of `queryDocuments(t, c, filters, sort, Class<T>, limit, cursor)` (`List<? extends DocumentFilter>`) |
 
 ### Graph
 
@@ -121,6 +133,11 @@ table is here so nobody has to guess.
 | `NeighborsIn` | `neighbors_in(t, g, to, label, limit, cursor)` | `neighborsIn(t, g, to, label, limit?, cursor?)` | `neighbors_in(t, g, to_id, label, limit, cursor)` | `NeighborsIn(ctx, t, g, to, label, limit, cursor)` | `neighborsIn(t, g, to, label, limit, cursor)` |
 | `ListGraphs` | `list_graphs(t, limit, cursor)` | `listGraphs(t, limit?, cursor?)` | `list_graphs(t, limit, cursor)` | `ListGraphs(ctx, t, limit, cursor)` | `listGraphs(t, limit, cursor)` |
 | `ListNodes` | `list_nodes(t, g, limit, cursor)` | `listNodes(t, g, limit?, cursor?)` | `list_nodes(t, g, limit, cursor)` | `ListNodes(ctx, t, g, limit, cursor)` | `listNodes(t, g, limit, cursor)` |
+| `ShortestPath` *2.1* | `shortest_path(t, g, from, to, ShortestPathOptions) -> Option<GraphPath>`; `ShortestPathOptions::new().with_via(ids).with_label(l).with_max_hops(n).with_direction(PathDirection::Out)`, or `.with_steps(["team", "member"])` instead of a label and waypoints; `PathStep::new().with_label(l).with_direction(d)`; `GraphPath { node_ids, edge_ids }` | `shortestPath(t, g, from, to, { via?, label?, maxHops?, direction?, steps? }): GraphPath \| undefined`; `direction`: `"out" \| "in" \| "any"`; `steps`: `(PathStep \| string)[]`, `PathStep { label?, direction? }`; `GraphPath { nodeIds, edgeIds }` | `shortest_path(t, g, from_id, to_id, ShortestPathOptions(via=.., label=.., max_hops=.., direction=PathDirection.OUT)) -> Optional[GraphPath]`, or `steps=["team", "member"]` instead of a label and waypoints; `PathStep(label, direction)`; `GraphPath(node_ids, edge_ids)` | `ShortestPath(ctx, t, g, from, to, ShortestPathOptions{Via, Label, MaxHops, Direction, Steps}) (*GraphPath, error)` (`nil` = no path); `MaxHops: new(uint32(n))`; `PathOut`, `PathIn`, `PathAny`; `PathStep{Label, Direction}`; `GraphPath{NodeIDs, EdgeIDs}` | `shortestPath(t, g, from, to, ShortestPathOptions): Optional<GraphPath>`; `ShortestPathOptions.defaults().withVia(ids).withLabel(l).withMaxHops(n).withDirection(PathDirection.OUT)`, or `.withSteps(List.of(PathStep.of("team"), ..))` instead of a label and waypoints; `PathStep.of(l).withDirection(d)`; `GraphPath` (`nodeIds()`, `edgeIds()`) |
+| `DeleteNode` *2.1* | `delete_node(t, g, id, WriteOptions)` | `deleteNode(t, g, id, { requestId? })` | `delete_node(t, g, id, WriteOptions(...))` | `DeleteNode(ctx, t, g, id, WriteOptions{})` | `deleteNode(t, g, id, WriteOptions)` |
+| `PutNode` condition *2.1* | `put_nodes(t, g, vec![NodeInput::new(id, value).with_if_version(v)])` / `.with_if_absent()`; `put_node` takes none | `putNodes(t, g, [{ nodeId, value, ifVersion?, ifAbsent? }])`; `putNode` takes none | `put_nodes(t, g, [NodeInput(id, value, if_version=v)])` / `if_absent=True`; `put_node` takes none | `PutNodes(ctx, t, g, []NodeInput{{NodeID, Value, Condition: rociadb.IfVersion(v)}})` / `rociadb.IfAbsent()`; `PutNode` takes none | `putNodes(t, g, List.of(NodeInput.of(id, value).withIfVersion(v)))` / `.withIfAbsent()`; `putNode` takes none |
+| `GetNode` with its version *2.1* | `get_node_versioned::<T>(t, g, id) -> Versioned<T>` | `getNode<T>(t, g, id, { withVersion: true }): Versioned<T>` | `get_node(t, g, id, with_version=True, decoder=...) -> Versioned` | `GetNodeVersioned(ctx, t, g, id, &out) (string, error)` | `getNodeVersioned(t, g, id, Class<T>): Versioned<T>` |
+| `NeighborsOut` / `NeighborsIn` with payloads *2.1* | `neighbor_entries_out(t, g, from, label, limit, cursor, NeighborOptions) -> Page<NeighborEntry>`, `neighbor_entries_in(t, g, to, ..)`; `NeighborOptions::new().with_include_nodes(true).with_include_edges(true)`; `NeighborEntry { node_id, edge_id, node_json, edge_json }`, `node::<T>()`, `edge::<T>()` | `neighborsOut(t, g, from, label, limit, cursor, { includeNodes?, includeEdges? }): Page<NeighborEntry>`, `neighborsIn(t, g, to, ..)`; `NeighborEntry { nodeId, edgeId, node?, edge? }` | `neighbors_out(t, g, from_id, label, limit, cursor, options=NeighborOptions(include_nodes=True, include_edges=True)) -> Page[NeighborEntry]`, `neighbors_in(t, g, to_id, ..)`; `NeighborEntry` (`node_json`, `edge_json`), `node(decoder=...)`, `edge(decoder=...)` | `NeighborEntriesOut(ctx, t, g, from, label, limit, cursor, NeighborOptions{IncludeNodes, IncludeEdges}) (*Page[NeighborEntry], error)`, `NeighborEntriesIn(ctx, t, g, to, ..)`; `NeighborEntry{NodeID, EdgeID, NodeValue, EdgeValue}`, `DecodeNode(&out)`, `DecodeEdge(&out)` | `neighborEntriesOut(t, g, from, label, limit, cursor, NeighborOptions): Page<NeighborEntry>`, `neighborEntriesIn(t, g, to, ..)`; `NeighborOptions.defaults().withIncludeNodes(true).withIncludeEdges(true)`; `NeighborEntry` (`nodeId()`, `edgeId()`, `nodeJson()`, `edgeJson()`, `node(Class<T>)`, `edge(Class<T>)`) |
 
 Helpers built on them, in every SDK: `neighbor_nodes_out` / `neighborNodesOut`
 and `neighbor_nodes_in` / `neighborNodesIn` (one page plus each neighbor's
@@ -144,6 +161,8 @@ Java uses the TypeScript spellings, with the decoding `Class<T>` before
 | `Delete` | `delete_file(t, b, f, WriteOptions)` | `deleteFile(t, b, f, { requestId? })` | `delete_file(t, b, f, WriteOptions(...))` | `DeleteFile(ctx, t, b, f, WriteOptions{})` | `deleteFile(t, b, f, WriteOptions)` |
 | `ListBuckets` | `list_buckets(t, limit, cursor)` | `listBuckets(t, limit?, cursor?)` | `list_buckets(t, limit, cursor)` | `ListBuckets(ctx, t, limit, cursor)` | `listBuckets(t, limit, cursor)` |
 | `ListFiles` | `list_files(t, b, limit, cursor)` | `listFiles(t, b, limit?, cursor?)` | `list_files(t, b, limit, cursor)` | `ListFiles(ctx, t, b, limit, cursor)` | `listFiles(t, b, limit, cursor)` |
+| `Download` — part of a file *2.1* | `download_file_range(t, b, f, DownloadRange)`; `DownloadRange::new().with_offset(n).with_length(n).with_if_version(v)` | `downloadFileStream(t, b, f, { offset?, length?, ifVersion? })` (`offset`, `length`: `bigint`) | `download_file_stream(t, b, f, DownloadRange(offset=.., length=.., if_version=..))` | `DownloadFileRange(ctx, t, b, f, DownloadRange{Offset, Length, IfVersion}) (io.ReadCloser, error)` | `downloadFileRange(t, b, f, DownloadRange): DownloadStream`; `DownloadRange.defaults().withOffset(n).withLength(n).withIfVersion(v)` |
+| `Stat` version *2.1* | `FileMetadata.version: Option<String>` | `FileMetadata.version?: string` | `FileMetadata.version: Optional[str]` | `FileMetadata.Version string` | `statFileVersioned(t, b, f): Versioned<FileMetadata>` |
 
 ### Tenants
 
@@ -162,21 +181,39 @@ Java uses the TypeScript spellings, with the decoding `Class<T>` before
 | Replay `ABORTED` with backoff | `retry(&RetryPolicy, op)` | `retry(policy, op)` | `retry(RetryPolicy(...), op)` | `rociadb.Retry(ctx, RetryPolicy{}, op)` | `retry(RetryPolicy, () -> op)` |
 | Standalone token handling | `auth::fetch_token`, `auth::TokenManager` | `fetchToken`, `TokenManager` | `fetch_token`, `TokenManager` | `auth.FetchToken`, `auth.TokenManager` | `TokenManager.fetchToken`, `TokenManager` |
 | Release the connection | drop the last client clone | `close()` | `await close()` / `async with` | `Close()` | `close()` (`AutoCloseable`) |
+| Tell a refused condition, and a path of the wrong length *2.1* | `is_version_mismatch()`; `RociaDbError::PathLengthMismatch { expected, actual }` | `RociaDbError.isVersionMismatch(error)` (static); `kind: "pathLengthMismatch"` (`expectedHops`, `actualHops`) | `is_version_mismatch()`; `RociaDbPathLengthMismatchError` (`expected`, `actual`) | `rociadb.IsVersionMismatch(err)`; `KindPathLengthMismatch` (`ExpectedHops`, `ActualHops`) | `isVersionMismatch()`; `Kind.DECODE` with `isPathLengthMismatch()`, `expectedHops()`, `actualHops()` |
 
 ## Behaviour every SDK shares
 
 These are properties of the SDKs, not of the server, and every SDK must keep
 them:
 
-- **One method per operation**, optional parameters in an options value passed
-  last, pagination as `limit` then `cursor`, `tenant_id` first.
+- **One method per operation and per result shape**, optional parameters in an
+  options value passed last, pagination as `limit` then `cursor`, `tenant_id`
+  first. A second method for one operation is allowed only when it returns
+  another shape (the four downloads, a read with its version, neighbors with
+  their payloads) or carries options that a paginated or streaming method has no
+  slot left to take (a ranged download); never for a plain setting, such as a
+  request id or a node binding. Rust, Go and Java add such a form as a sibling
+  method (Go never as a variadic option, which would change the 2.0 function
+  type; Java never as an overload). TypeScript and Python take the same options
+  on the 2.0 method instead: an overload declared before the unchanged 2.0
+  signature in TypeScript, a keyword-only or optional last argument in Python.
+  No 2.0 call changes: every 2.0 call compiles, links and runs as before. Each
+  form a language adds for 2.1 is listed in
+  [Where the languages differ](#where-the-languages-differ), including Java's
+  `queryDocuments`, whose `filters` parameter widens from
+  `List<DocumentQueryFilter>` to `List<? extends DocumentFilter>` (the same
+  erasure).
 - **Pagination**: an explicit page size of 20 when the caller gives none; a zero
   limit refused locally; an absent next cursor is the only end-of-list signal.
 - **Idempotency keys** generated when the caller supplies none:
   `put_document:{collection}:<uuid>`, `delete_document:{collection}:<uuid>`,
   `put_node:<uuid>`, `add_edge:<uuid>`, `delete_edge:<uuid>`,
-  `upload_file:<uuid>`, `delete_file:<uuid>`. A document write with a node
-  binding reuses one key for both writes; the raw upload generates none.
+  `upload_file:<uuid>`, `delete_file:<uuid>`, and in 2.1 `delete_node:<uuid>`
+  and `batch_put_documents:<uuid>`. A document write with a node
+  binding reuses one key for both writes; a batch of documents takes one key,
+  which covers its ordered list of documents; the raw upload generates none.
 - **Authentication**: OAuth2 client credentials from `AUTH_TOKEN_URL`,
   `AUTH_CLIENT_ID` and `AUTH_CLIENT_SECRET` unless given explicitly; a background
   refresh at two thirds of the token's lifetime with jittered backoff on
@@ -187,14 +224,77 @@ them:
   client-side `max_file_bytes` ceiling of 5 GiB by default, and an assisted
   streaming upload that never lets the server commit a stream the client
   refuses.
-- **Verified downloads** check the size, then the SHA-256, against what `Stat`
-  reported.
+- **Downloads**: verified downloads check the size, then the SHA-256, against
+  what `Stat` reported. They, and the whole-file download, never send a range
+  or an `if_version`. *2.1*: a download of part of a file is opened like the
+  2.0 stream (a pre-flight refresh, one replay on `UNAUTHENTICATED`, no request
+  timeout); a zero length or an empty `if_version` is refused locally; an offset
+  equal to the size is an empty stream, and past it the call fails with
+  `OUT_OF_RANGE`, reason `out_of_range`. No checksum covers a range.
+- **Write conditions** (*2.1*): at most one per write, `if_version` or
+  `if_absent`, taken by a document write, by each node of a batch of nodes and
+  by each document of a batch of documents. It never goes on the key-only write
+  options of the deletes and of `put_node`: a single conditional node is a
+  one-item batch of nodes. An empty version is refused locally. Nothing goes on
+  the wire without a condition, and `if_absent` is sent only as true. A refused
+  write writes nothing: `FAILED_PRECONDITION`, reason `version_mismatch`, or
+  `ALREADY_EXISTS` for `if_absent`. With a node binding, the condition applies
+  to the document only: the node write carries none and is sent only after the
+  document is written. Retrying such a call takes a caller-supplied request id,
+  and a replay of a write that landed is normally, not always, absorbed before
+  its condition is judged. A batch of nodes is one `PutNode` per node and is not
+  atomic: it stops at the first error it sees, a refused condition included,
+  and the nodes already written stay written; where an SDK sends a batch
+  concurrently (Rust: up to 10 in flight), nodes after the refused one may be
+  written too. Replaying it takes the same per-node request ids. Only a batch of documents is all or nothing.
+- **Versions** (*2.1*): opaque, compared for equality only. A document's or a
+  node's version fingerprints its content; a file's is new on every committed
+  upload. An empty wire version is reported as absent, which is how a caller
+  tells it is talking to a server older than 1.1.0. Such a server ignores write
+  conditions (the write is unconditional) and download ranges (the whole file
+  is served), so check for a version before relying on either.
+- **Shortest path** (*2.1*): the direction is always sent explicitly, never
+  `UNSPECIFIED`, and a step without one is sent with the search's; an unknown
+  direction is refused, locally or by the server, never served as `OUT`.
+  `max_hops` is sent only when set. Refused locally, in this order: a zero
+  `max_hops`; then, with steps, a non-blank label (blank meaning Unicode
+  White_Space only, as the server's `trim`), any waypoint, or a `max_hops` below
+  the number of steps. No path within the hop limit is an absent result, not an
+  error. With steps, a returned path of another hop count is the
+  path-length-mismatch error: a backstop against a server that dropped the
+  steps, not a version check, and never raised without steps or without a path.
+- **Neighbors with their payloads** (*2.1*): one call per page, read on one
+  state of the store and not through the `GetNode` cache. A payload is absent
+  when it was not asked for, when the server is older than 1.1.0, or (for a
+  node) when the edge is an orphan. The 2.0 `neighbors_out` / `neighbors_in`
+  keep sending both flags false and return the 2.0 `Neighbor`; the
+  `neighbor_nodes_*` and `get_*_neighbor_nodes` helpers stay `NeighborsOut` /
+  `NeighborsIn` plus the `GetNode` fan-out, and never ask for payloads.
+- **Batches of documents** (*2.1*): an empty batch is refused locally; batch
+  size, total bytes, duplicate refs and identifiers are the server's to refuse.
+  A batch read returns the found documents and the missing refs, each in request
+  order, and a missing document is not an error. A batch write is one RPC, all
+  or nothing, with no node binding: one refused document refuses the batch with
+  that document's own code and reason.
+- **Client-side refusals added by 2.1**, the same in every SDK: an empty batch
+  of documents, read or write; an empty `if_version` on a write or a download; a zero download
+  length; and the shortest-path rules above. A language whose types let a caller
+  express what the wire would silently coerce or cannot carry also refuses that
+  for the arguments 2.1 adds (see the `uint64` and write-condition rows of
+  [Where the languages differ](#where-the-languages-differ)). Everything else is
+  left to the server.
 - **Errors**: one closed set of causes — status, config, connection, auth,
-  encode, decode, io, validation, checksum mismatch, size mismatch — with
-  predicates for unauthenticated, permission denied, not found, invalid
-  argument, already exists and aborted.
-- **Logging** never includes a token, a client secret, a client id, a token URL
-  or a payload.
+  encode, decode, io, validation, checksum mismatch, size mismatch and, in
+  *2.1*, path length mismatch (the hop counts expected and returned; in Java, a
+  decode error told apart by its own predicate) — with predicates for
+  unauthenticated, permission denied, not found, invalid argument, already
+  exists and aborted and, in *2.1*, version mismatch: `FAILED_PRECONDITION`
+  with reason `version_mismatch` only, never `tenant_purging`,
+  `installation_purging` or `installation_purged`. `retry` never replays a
+  version mismatch.
+- **Logging** never includes a token, a client secret, a client id, a token URL,
+  a payload or, in *2.1*, a version: what a call logs of a condition or a
+  version pin is at most whether it has one, never the version itself.
 
 ## Where the languages differ
 
@@ -204,12 +304,12 @@ Deliberate differences, each the idiom of its language:
 | --- | --- | --- | --- | --- | --- |
 | Concurrency model | async (Tokio) | `Promise` | `asyncio` (`grpc.aio`) | blocking calls taking a `context.Context` | `CompletableFuture`, each call on a virtual thread; cancelling the future cancels the call |
 | Optional parameters | `#[non_exhaustive]` structs, `new()` + `with_*` setters | plain option objects | frozen dataclasses | plain structs whose zero value means "defaults" (`WriteOptions{RequestID: ..}`) | immutable option classes, `defaults()` / `of(..)` plus `with*` methods returning a copy |
-| Typed decoding of a payload | generic `T: DeserializeOwned` | generic `T` (unchecked) | `decoder=` callable (no reified generics) | decode into a pointer (`GetDocument(.., &out)`); pages carry `json.RawMessage` with `Decode` / `DecodeAll` (Go methods cannot be generic) | a `Class<T>` argument (Jackson); `JsonNode.class` when the shape is unknown |
+| Typed decoding of a payload | generic `T: DeserializeOwned`; *2.1*: `node::<T>()` / `edge::<T>()` on a neighbor entry, and a batch document that does not decode fails the whole call | generic `T` (unchecked); *2.1*: batches and neighbor pages are decoded with the call | `decoder=` callable (no reified generics); *2.1*: also on `node()` / `edge()` of a neighbor entry | decode into a pointer (`GetDocument(.., &out)`); pages carry `json.RawMessage` with `Decode` / `DecodeAll` (Go methods cannot be generic); *2.1*: batches and neighbor entries too (`BatchDocument.Decode`, `DecodeNode`, `DecodeEdge`), so a document that does not decode fails its own `Decode`, not `BatchGetDocuments` | a `Class<T>` argument (Jackson); `JsonNode.class` when the shape is unknown; *2.1*: `batchGetDocuments(.., Class<T>)`, `node(Class<T>)`, `edge(Class<T>)` |
 | Pagination arguments | `Option<u32>`, `Option<&str>` | `limit?: number`, `cursor?: string` | `limit: Optional[int] = None`, `cursor: Optional[str] = None` | `limit *uint32` (`nil` = default, `rociadb.Limit(n)`), `cursor string` (`""` = first page) | `Integer limit` (`null` = default), `String cursor` (`null` = first page) |
 | Durations | `Duration` | milliseconds | seconds (`float`) | `time.Duration` | `java.time.Duration` |
-| `uint64` values | `u64` | `bigint` | `int` | `uint64` | `long`, read as unsigned (`Long.toUnsignedString`) |
-| Edge endpoints | `from`, `to` | `from`, `to` | `from_id`, `to_id` (`from` is a keyword) | `From`, `To` | `from`, `to` (`EdgeInput.builder()` names them) |
-| Errors | `RociaDbError` enum, `match` on variants (`Status`, `Config`, …) | one `RociaDbError` class, narrow on `kind` (`"status"`, `"config"`, …) | `RociaDbError` base class, one subclass per cause (`RociaDbStatusError`, `RociaDbConfigError`, …) | `*rociadb.Error` with a `Kind` (`KindStatus`, `KindConfig`, …), `errors.As`, `rociadb.Is*` predicates | one unchecked `RociaDbException`, narrow on `kind()` (`Kind.STATUS`, `Kind.CONFIG`, …); `RociaDbException.unwrap` strips the `CompletionException` of `join()` |
+| `uint64` values | `u64`; *2.1*: `u32` for `max_hops` | `bigint`; *2.1*: `number` for `maxHops`, and a `maxHops` that is not an integer from 1 to 2^32−1, or an `offset` / `length` below 0 or above 2^64−1, is refused with `kind: "validation"` | `int`; *2.1*: a `max_hops`, `offset` or `length` that is negative, a `bool`, not an `int`, or past `uint32` / `uint64` is a `RociaDbValidationError` | `uint64`; *2.1*: `uint32` for `MaxHops`, and an optional one whose zero is refused is a pointer: `MaxHops: new(uint32(n))`, `Length: new(uint64(n))` | `long`, read as unsigned (`Long.toUnsignedString`); *2.1*: `int` for `maxHops`, zero or less refused |
+| Edge endpoints | `from`, `to` (also on `shortest_path`) | `from`, `to` (also on `shortestPath`) | `from_id`, `to_id` (`from` is a keyword; also on `shortest_path`) | `From`, `To` (`from`, `to` arguments of `ShortestPath`) | `from`, `to` (`EdgeInput.builder()` names them; also on `shortestPath`) |
+| Errors | `RociaDbError` enum, `match` on variants (`Status`, `Config`, …); *2.1*: adds `PathLengthMismatch` and `is_version_mismatch()` | one `RociaDbError` class, narrow on `kind` (`"status"`, `"config"`, …); *2.1*: adds `"pathLengthMismatch"` (the SDK documents its set of kinds as one that may grow in a minor release, so a `switch` keeps a `default`). The version-mismatch predicate is the static `RociaDbError.isVersionMismatch(error)`, because a new instance method would break callers' structural doubles of the class | `RociaDbError` base class, one subclass per cause (`RociaDbStatusError`, `RociaDbConfigError`, …); *2.1*: adds `RociaDbPathLengthMismatchError` and `is_version_mismatch()` | `*rociadb.Error` with a `Kind` (`KindStatus`, `KindConfig`, …), `errors.As`, `rociadb.Is*` predicates; *2.1*: adds `KindPathLengthMismatch` and `rociadb.IsVersionMismatch(err)` | one unchecked `RociaDbException`, narrow on `kind()` (`Kind.STATUS`, `Kind.CONFIG`, …); `RociaDbException.unwrap` strips the `CompletionException` of `join()`; *2.1*: adds `isVersionMismatch()` and `isPathLengthMismatch()` (a `DECODE` error) |
 | Failure | `Result<T>` | rejected `Promise` | raised exception | returned `error` | future completed exceptionally |
 | Releasing the client | drop the last clone (RAII) | `close()` | `await close()` or `async with` | `Close()` | `close()` or try-with-resources |
 | File timestamps | `FileTimestamp::system_time()` (nanoseconds), `unix_nanos()` | `FileTimestamp.toDate()` (milliseconds), `unixNanos()` | `FileTimestamp.to_datetime()` (microseconds), `unix_nanos()` | `FileTimestamp.Time()` (nanoseconds), `UnixNanos()` | `FileTimestamp.toInstant()` (nanoseconds), `unixNanos()` (a `long`: years 1677 to 2262) |
@@ -220,8 +320,21 @@ Deliberate differences, each the idiom of its language:
 | TLS settings | `ClientTlsConfig` | `grpc.ChannelCredentials` | `grpc.ChannelCredentials` | `*tls.Config` | `io.grpc.ChannelCredentials` |
 | `max_decoding_message_size` with your own channel | applies | refused with a `config` error: grpc-js only reads the limit from the channel, so set `grpc.max_receive_message_length` on it | refused with `RociaDbConfigError`, for the same reason in grpc | applies (sent as a per-call option) | applies (sent as a per-call option) |
 | Secrets in memory | `SecretString`, zeroized on drop | plain strings | plain strings (never in a `repr`) | plain strings in unexported fields; every type holding one formats redacted | plain strings in private fields; every type holding one formats redacted |
-| Generated protobuf types | not exposed (the four that appear in signatures are re-exported) | not exposed — generate raw types from [`proto/`](proto/) here | not exposed (`rociadb_sdk._pb` is private) | internal (`internal/pb`); the three that appear in signatures are aliased: `CollectionInfo`, `Neighbor`, `UploadRequest` | generated into `rocia.v1` (the `.proto` has no `java_package`); `CollectionInfo` and `Neighbor` are SDK records, and only `rocia.v1.Rocia.UploadRequest` appears in a signature |
+| Generated protobuf types | not exposed (the four that appear in signatures are re-exported); *2.1*: three, `CollectionInfo`, `DownloadResponse` and `UploadRequest`, since `Neighbor` becomes the SDK's own struct, frozen at its 2.0 fields, derives and encoding | not exposed — generate raw types from [`proto/`](proto/) here | not exposed (`rociadb_sdk._pb` is private) | internal (`internal/pb`); the three that appear in signatures are aliased: `CollectionInfo`, `Neighbor`, `UploadRequest` | generated into `rocia.v1` (the `.proto` has no `java_package`); `CollectionInfo` and `Neighbor` are SDK records, and only `rocia.v1.Rocia.UploadRequest` appears in a signature |
 | Default values as constants | private | exported (`DEFAULT_PAGE_SIZE`, `UPLOAD_CHUNK_BYTES`, `DEFAULT_MAX_FILE_BYTES`, `DEFAULT_CONNECT_TIMEOUT_MS`, `DEFAULT_TOKEN_REQUEST_TIMEOUT_MS`) — the same values, read-only, no capability | exported likewise (`DEFAULT_PAGE_SIZE`, `UPLOAD_CHUNK_BYTES`, `DEFAULT_MAX_FILE_BYTES`, `DEFAULT_CONNECT_TIMEOUT`, `DEFAULT_TOKEN_REQUEST_TIMEOUT`) | private | private |
+| A second form of one operation *2.1* | Sibling methods: `get_document_versioned`, `get_node_versioned`, `neighbor_entries_out` / `neighbor_entries_in` (another shape; the neighbor entries take `NeighborOptions` after `cursor`); `download_file_range` (options a streaming method has no slot for) | Overloads of the 2.0 method, declared before its unchanged signature, taking an options object last: `getDocument(t, c, id, { withVersion: true })`, `getNode(..)`, `neighborsOut(t, g, from, label, limit, cursor, { includeNodes, includeEdges })`, `downloadFileStream(t, b, f, { offset, length, ifVersion })`, `queryDocuments(t, c, filters, sort, limit, cursor, { comparisons })`. `Parameters<>` / `ReturnType<>` see the 2.0 form only | The 2.0 method takes a keyword-only flag or options: `get_document(.., with_version=True)`, `get_node(.., with_version=True)`, `neighbors_out(.., limit, cursor, options=NeighborOptions(..))`, `query_documents(.., limit, cursor, options=DocumentQueryOptions(..))`; and an optional last argument: `download_file_stream(t, b, f, DownloadRange(..))` | Sibling methods, never a variadic option: `GetDocumentVersioned`, `GetNodeVersioned`, `NeighborEntriesOut` / `NeighborEntriesIn` (options after `cursor`), `DownloadFileRange` | Sibling methods, never an overload: `getDocumentVersioned`, `getNodeVersioned`, `statFileVersioned`, `neighborEntriesOut` / `neighborEntriesIn` (options after `cursor`), `downloadFileRange` |
+| A read with its version *2.1* | `Versioned<T> { value, version: Option<String> }` | `Versioned<T> { value, version? }`, for the literal `{ withVersion: true }` only | `Versioned(value, version)`; `with_version=flag` with a runtime `bool` returns either shape | The version as a second result, `(string, error)`, with the value decoded into `&out` (Go methods cannot be generic) | `Versioned<T>` (`value()`, `version(): Optional<String>`) |
+| File version *2.1* | `FileMetadata.version: Option<String>`, compared by `==` | `FileMetadata.version?: string`, an own key only when reported | `FileMetadata.version: Optional[str]`, keyword-only and ignored by `==` and `hash` | `FileMetadata.Version string`, `""` when not reported | `statFileVersioned(t, b, f): Versioned<FileMetadata>`; `FileMetadata` keeps its five record components, since a sixth would break its constructor and every record pattern |
+| Write conditions *2.1* | `WriteCondition::{IfVersion(String), IfAbsent}` in a `condition` field, set by `with_if_version` / `with_if_absent`; the last call wins | Two fields, `ifVersion?: string` and `ifAbsent?: boolean`; `ifVersion` together with `ifAbsent: true` is refused with `kind: "validation"`, and `ifAbsent: false` is no condition | Two fields, `if_version=` and `if_absent=`; `if_version=` together with `if_absent=True` is a `RociaDbValidationError` | An opaque comparable `WriteCondition` in a `Condition` field: `rociadb.IfVersion(v)` or `rociadb.IfAbsent()`; the zero value is no condition, and `IfVersion("")` is refused, not taken for none | `withIfVersion(v)` / `withIfAbsent()`, read back with `ifVersion()` / `ifAbsent()`; the last call wins; no condition type |
+| Comparison operators *2.1* | Four more `DocumentQueryOperator` variants (`Gt`, `Gte`, `Lt`, `Lte`) in the one filter list; the enum is `#[non_exhaustive]` | A separate `comparisons` list in a trailing options object (`DocumentQueryComparison { field, operator, value }`), ANDed with `filters`. `DocumentQueryOperator` is unchanged: widening it would break callers' `Record<>` maps and exhaustive switches | A separate `comparisons` list in `options=DocumentQueryOptions(..)` (`DocumentQueryComparison`, `DocumentQueryComparisonOperator.GT`). `DocumentQueryOperator` is unchanged: a new member would break a typed caller's exhaustive match under mypy | Four more `QueryOperator` constants (`QueryGt` … `QueryLte`) in `QueryFilter` | `DocumentQueryComparison` values in the same filter list: the `filters` parameter of `queryDocuments` widens from `List<DocumentQueryFilter>` to `List<? extends DocumentFilter>` (the same erasure, and `RociaDbClient` is final). `DocumentQueryOperator` is unchanged: a new constant would break an exhaustive `switch` |
+| Neighbor payloads *2.1* | Raw `node_json` / `edge_json: Option<Vec<u8>>`, decoded on demand by `node::<T>()` / `edge::<T>()` | Decoded with the page into `node?` / `edge?` (`unknown`, typed by a cast to `Page<NeighborEntry<N, E>>`); an undecodable payload fails the page with `kind: "decode"` | Raw `node_json` / `edge_json: Optional[bytes]`, decoded on demand by `node(decoder=...)` / `edge(decoder=...)`; `NeighborEntry` subclasses `Neighbor` | Raw `NodeValue` / `EdgeValue json.RawMessage` (`nil` when absent), decoded by `DecodeNode(&out)` / `DecodeEdge(&out)`, which return `(bool, error)` | `nodeJson()` / `edgeJson(): Optional<byte[]>` (copies), decoded by `node(Class<T>)` / `edge(Class<T>)`; a JSON `null` payload reads as empty |
+| No result, or a value the server did not report *2.1* | `None` (`Option<GraphPath>`, `version: Option<String>`) | An absent property; `shortestPath` resolves to `undefined` | `None` | `nil` (a `*GraphPath` with a `nil` error, a payload) or `""` (a version) | `Optional.empty()` (`Optional<GraphPath>`, `version()`, `nodeJson()`) |
+| Path steps from a label *2.1* | `From<&str>`, `From<String>`, `From<&String>`: `with_steps(["team", "member"])` | A string stands for a step: `steps: ["team", { label: "has", direction: "in" }]` | A `str` stands for a step: `steps=["team", PathStep("has", PathDirection.IN)]`; a bare `str` given as `steps` or `via` is refused | No conversion: `Steps: []rociadb.PathStep{{Label: "team"}, {Label: "has", Direction: rociadb.PathIn}}` | `PathStep.of("team")` |
+| Path direction *2.1* | `PathDirection::{Out, In, Any}` | `"out" \| "in" \| "any"`; any other string is refused with `kind: "validation"` | `PathDirection.OUT` / `IN` / `ANY` (a `StrEnum`; a plain string is coerced, and an unknown one is a `RociaDbValidationError`) | `PathOut`, `PathIn`, `PathAny`; the zero value is the default (`OUT` for the search, the search's direction for a step) and is sent explicitly; any other value is sent as a direction the contract does not define, never truncated or mapped into a defined one, and the server refuses it with `INVALID_ARGUMENT` | `PathDirection.OUT` / `IN` / `ANY` |
+| A path of the wrong length (steps an older server dropped) *2.1* | `RociaDbError::PathLengthMismatch { expected, actual }` | `kind: "pathLengthMismatch"`, `expectedHops`, `actualHops` | `RociaDbPathLengthMismatchError`, `expected`, `actual` | `KindPathLengthMismatch`, `ExpectedHops`, `ActualHops` | `Kind.DECODE` (the set of kinds is closed) with `isPathLengthMismatch()`, `expectedHops()`, `actualHops()` |
+| A response over the receive limit (a neighbor page with payloads, a large batch read) *2.1* | `OUT_OF_RANGE` (tonic) | `RESOURCE_EXHAUSTED`, no `reason` (grpc-js) | `RESOURCE_EXHAUSTED`, `reason` `None` (grpcio) | `RESOURCE_EXHAUSTED`, empty `Reason()` (grpc-go) | `RESOURCE_EXHAUSTED`, no `reason()` (grpc-java) |
+| New result types *2.1* | `#[non_exhaustive]` structs, built by the SDK only | Plain interfaces | Frozen dataclasses | Plain structs | Final classes with record-style accessors, value equality and a public `of(..)` factory; not records, so a later contract can extend them |
+| The 2.0 `Neighbor` type *2.1* | Unchanged (`node_id`, `edge_id`): now a struct the SDK owns instead of the generated message | Unchanged (`nodeId`, `edgeId`) | Unchanged (`node_id`, `edge_id`) | The alias of the generated message gains `NodeJson` / `EdgeJson`, always `nil` from `NeighborsOut` / `NeighborsIn` | The record is unchanged |
 
 ## Adopting a contract in an SDK
 
